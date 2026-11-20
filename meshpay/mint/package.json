@@ -1,0 +1,8 @@
+{
+  "name": "meshpay-mint",
+  "private": true,
+  "engines": { "node": ">=22.4.0" },
+  "dependencies": {
+    "@cashu/cashu-ts": "4.13.1"
+  }
+}

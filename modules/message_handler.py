@@ -33,6 +33,7 @@ from .enums import (
 from .graph_trace_helper import update_mesh_graph_from_trace_data  # noqa: F401  re-exported
 from .mesh_graph_recorder import MeshGraphRecorderMixin
 from .meshcore_payload_decode import channel_hash_for_key, decrypt_group_text  # noqa: F401  re-exported
+from .meshpay.protocol import is_meshpay_frame
 from .models import MeshMessage
 from .neighbors_discovery import upsert_zero_hop_observed_path_via_manager  # noqa: F401  re-exported
 from .packet_decode import split_path_hex
@@ -339,14 +340,15 @@ class MessageHandler(MeshGraphRecorderMixin, ContactEventsMixin, RfCorrelationMi
             if self._drop_duplicate_contact_message(payload):
                 return
 
-            # Debug: Log the full payload structure
-            self.logger.debug(f"Contact message payload: {payload}")
+            text = payload.get("text", "")
+            payment_frame = is_meshpay_frame(text)
+            if not payment_frame:
+                self.logger.debug(f"Contact message payload: {payload}")
             self.logger.debug(f"Payload keys: {list(payload.keys())}")
             self.logger.debug(f"Event metadata: {event.metadata if hasattr(event, 'metadata') else 'None'}")
 
-            self.logger.info(
-                f"Received DM from {sanitize_name(payload.get('pubkey_prefix', 'unknown'))}: {sanitize_name(payload.get('text', ''))}"
-            )
+            log_text = "[MeshPay frame]" if payment_frame else sanitize_name(text)
+            self.logger.info(f"Received DM from {sanitize_name(payload.get('pubkey_prefix', 'unknown'))}: {log_text}")
 
             # Correlation keys for this DM's RF data (packet prefix, else sender pubkey).
             message_raw_hex = payload.get("raw_hex", "")
@@ -824,17 +826,18 @@ class MessageHandler(MeshGraphRecorderMixin, ContactEventsMixin, RfCorrelationMi
 
             channel_idx = payload.get("channel_idx", 0)
 
-            # Debug: Log the full payload structure
-            self.logger.debug(f"Channel message payload: {payload}")
-            self.logger.debug(f"Payload keys: {list(payload.keys())}")
-
             text = payload.get("text", "")
             sender_id, message_content = self._split_channel_sender(text)
+            payment_frame = is_meshpay_frame(message_content)
+            if not payment_frame:
+                self.logger.debug(f"Channel message payload: {payload}")
+            self.logger.debug(f"Payload keys: {list(payload.keys())}")
 
             # Get channel name from channel number
             channel_name = self.bot.channel_manager.get_channel_name(channel_idx)
 
-            self.logger.info(f"Received channel message ({channel_name}) from {sender_id}: {text}")
+            log_text = "[MeshPay frame]" if payment_frame else text
+            self.logger.info(f"Received channel message ({channel_name}) from {sender_id}: {log_text}")
 
             # Get SNR and RSSI using the same logic as contact messages
             snr, rssi = self._message_signal(payload, metadata, ("SNR", "snr"))
@@ -970,7 +973,7 @@ class MessageHandler(MeshGraphRecorderMixin, ContactEventsMixin, RfCorrelationMi
             await self.process_message(message)
 
             # Capture for web viewer live monitor
-            if viewer := self._viewer_bridge():
+            if not payment_frame and (viewer := self._viewer_bridge()):
                 try:
                     viewer.capture_channel_message(message)
                 except Exception:
@@ -1132,6 +1135,13 @@ class MessageHandler(MeshGraphRecorderMixin, ContactEventsMixin, RfCorrelationMi
 
         # Now check if we should process this message for bot responses
         if not self.should_process_message(message):
+            return
+
+        # MeshPay frames use their own wire format and bypass ordinary chat processing.
+        if is_meshpay_frame(message.content):
+            payment = self.bot.command_manager.commands.get("meshpay")
+            if payment is not None:
+                await payment.execute(message)
             return
 
         # Handle respond_to_mentions for channel messages

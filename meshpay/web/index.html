@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111b29">
+  <meta name="description" content="Prepare Cashu payments and verify MeshCore receipts offline.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MeshPay</title>
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="vendor/jsQR.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-content">
+      <div class="brand"><img src="icon-192.png" alt="" width="42" height="42"><h1>MeshPay</h1></div>
+      <div class="top-actions">
+        <span id="offline-state" class="offline-state">Checking offline storage</span>
+        <button id="install-button" class="quiet" type="button">Install</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h2>Send Cashu over MeshCore</h2>
+        <p>Scan a Minibits token, send it using MeshCore, and verify the gateway reply on your phone.</p>
+      </div>
+      <div class="gateway-chip" id="gateway-chip" hidden>
+        <strong id="gateway-name"></strong>
+        <span id="gateway-mode"></span>
+      </div>
+    </div>
+
+    <details class="card gateway" id="gateway-panel">
+      <summary>Gateway settings <span id="gateway-summary">Setup required</span></summary>
+      <form id="gateway-form">
+        <label for="gateway-card">Gateway card</label>
+        <p class="note">Get this card from your gateway operator and confirm its fingerprint with them.</p>
+        <textarea id="gateway-card" rows="3" maxlength="700" spellcheck="false" placeholder="meshpay1:..."></textarea>
+        <button type="submit">Save gateway</button>
+        <p id="gateway-feedback" class="notice" role="status" hidden></p>
+      </form>
+    </details>
+
+    <div class="grid">
+      <section class="card prepare" aria-labelledby="prepare-title">
+        <h3 id="prepare-title">Prepare payment</h3>
+        <form id="payment-form">
+          <div class="fields">
+            <div><label for="order">Order ID</label><input id="order" placeholder="Order ID" maxlength="40" autocomplete="off" required></div>
+            <div><label for="amount">Amount due (sats)</label><input id="amount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" placeholder="0" required></div>
+          </div>
+          <fieldset>
+            <legend>MeshCore route</legend>
+            <div class="routes">
+              <label><input type="radio" name="route" value="dm" checked><span>Direct message</span></label>
+              <label><input type="radio" name="route" value="flood"><span>#meshpay flood</span></label>
+            </div>
+          </fieldset>
+          <label for="token">Minibits Cashu token</label>
+          <div class="scan-actions">
+            <button type="button" class="quiet" id="scan">Scan QR</button>
+            <label class="file-button" for="image-file">Use QR photo</label>
+            <input type="file" id="image-file" accept="image/*" class="visually-hidden">
+          </div>
+          <div id="camera-panel" class="camera" hidden>
+            <video id="camera" playsinline muted></video>
+            <button type="button" class="quiet" id="stop-camera">Close camera</button>
+          </div>
+          <textarea id="token" rows="3" spellcheck="false" maxlength="4100" placeholder="Or paste a cashuA or cashuB token" autocomplete="off" required></textarea>
+          <button type="submit" class="primary" id="prepare-button" disabled>Encrypt and split</button>
+          <p id="prepare-feedback" class="notice" role="status" hidden></p>
+        </form>
+      </section>
+
+      <div class="right">
+        <section class="card dispatch" aria-labelledby="dispatch-title">
+          <div class="section-head">
+            <h3 id="dispatch-title" tabindex="-1">Send over MeshCore</h3>
+            <span id="packet-count" class="count" hidden></span>
+          </div>
+          <p id="packet-empty" class="note">Your encrypted packets will appear here.</p>
+          <div id="packet-panel" hidden>
+            <label class="visually-hidden" for="draft">Saved payment</label>
+            <select id="draft"></select>
+            <p id="send-instructions" class="note"></p>
+            <p class="transfer">Transfer <code id="transfer-id"></code></p>
+            <div id="packet-list" class="packets"></div>
+            <div class="actions">
+              <button id="copy-next" type="button">Copy next packet</button>
+              <button id="copy-query" type="button" class="quiet">Copy status request</button>
+              <button id="switch-route" type="button" class="quiet">Switch route</button>
+              <button id="show-all" type="button" class="quiet" hidden>Show all packets</button>
+            </div>
+          </div>
+          <p id="send-feedback" class="notice" role="status" hidden></p>
+        </section>
+
+        <section class="card" aria-labelledby="reply-title">
+          <h3 id="reply-title">Check gateway reply</h3>
+          <p class="note">Copy the gateway reply from the MeshCore chat and paste it here.</p>
+          <form id="reply-form">
+            <label class="visually-hidden" for="receipt">Signed gateway reply</label>
+            <textarea id="receipt" rows="2" spellcheck="false" placeholder="mp1 r ..." maxlength="4000" autocomplete="off"></textarea>
+            <button type="submit" id="verify-button" disabled>Verify reply</button>
+          </form>
+          <p id="result" class="notice result" role="status" hidden></p>
+        </section>
+      </div>
+    </div>
+
+    <dialog id="install-help" aria-labelledby="install-title">
+      <form method="dialog">
+        <h3 id="install-title">Install MeshPay</h3>
+        <p>On <strong>iPhone or iPad</strong>, open Safari and tap Share, then Add to Home Screen.</p>
+        <p>On <strong>Android</strong>, open Chrome's menu and choose Install app or Add to Home screen.</p>
+        <p>Open MeshPay from the Home Screen while you still have internet. Wait for Offline ready and save your gateway there.</p>
+        <button>Done</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

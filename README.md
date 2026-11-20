@@ -12,6 +12,8 @@ A Python bot that connects to MeshCore mesh networks via serial port, BLE, or TC
 
 ## Features
 
+For Cashu payments over MeshCore, see the [MeshPay gateway and offline phone app](meshpay/README.md).
+
 - **Connection Methods**: Serial port, BLE (Bluetooth Low Energy), or TCP/IP
 - **Keyword Responses**: Configurable keyword-response pairs with template variables
 - **Command System**: Plugin-based command architecture with built-in commands

@@ -2879,3 +2879,12 @@ enabled = false
 # api_url = https://example.com/checkins
 # api_key = YOUR_API_KEY
 # Or set CHECKIN_API_KEY in the environment (takes precedence).
+
+
+# Optional Cashu gateway for encrypted DMs and #meshpay channel flood.
+# See meshpay/README.md for setup and the offline phone app.
+[MeshPay_Command]
+enabled = false
+state_dir = data/meshpay
+allowed_mints = https://testnut.cashu.space
+max_sats = 10000
