@@ -145,4 +145,4 @@ def missing_status(missing: set[int]) -> str:
     mask = bytearray(MAX_PARTS // 8)
     for index in missing:
         mask[(index - 1) // 8] |= 1 << ((index - 1) % 8)
-    return "m" + b64(mask)
+    return "m" + b64(bytes(mask))
