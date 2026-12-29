@@ -2,6 +2,9 @@
 
 A Python bot that connects to MeshCore mesh networks via serial port, BLE, or TCP/IP. The bot responds to messages containing configured keywords, executes commands, and provides various data services including weather, solar conditions, and satellite pass information. A web viewer provides a browser-based dashboard for monitoring and managing the bot.
 
+This fork of [MeshCore Bot](https://github.com/agessaman/meshcore-bot) adds
+[MeshPay](meshpay/README.md). An offline phone sends a Cashu token over
+MeshCore to an online gateway, which redeems it and returns a signed receipt.
 
 > [!CAUTION]
 > Before installing this bot, please take a moment to _truly_ consider if your mesh needs another bot. If there are already several bots on your mesh, it is likely that you are adding congestion without adding value.
@@ -11,8 +14,6 @@ A Python bot that connects to MeshCore mesh networks via serial port, BLE, or TC
 > If you decide to run the bot on your mesh, please take advantage of regions or hop limits to ensure that your bot is helping your neighbors not flooding the entire mesh.
 
 ## Features
-
-For Cashu payments over MeshCore, see the [MeshPay gateway and offline phone app](meshpay/README.md).
 
 - **Connection Methods**: Serial port, BLE (Bluetooth Low Energy), or TCP/IP
 - **Keyword Responses**: Configurable keyword-response pairs with template variables
